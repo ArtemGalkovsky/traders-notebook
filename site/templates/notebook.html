@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notebook_nav.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notebook.css') }}">
+
+    <link rel="shortcut icon" href="{{ url_for('static', filename='img/icon.png') }}">
+    <style>
+        @font-face {
+            font-family: 'Poetsen_One';
+            src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+        }
+    </style>
+    <title>Notebook</title>
+</head>
+<body>
+    {% include("notebook_nav.html") %} 
+    <label id="show_deleted_label">Show Deleted:<input type="checkbox" id="show_deleted"></label> 
+    <ul>
+        {% for index in notes %}
+            <li class="note {{ 'deleted' if notes[index][2] }}"><a href="/notebook?note={{ notes[index][0] }}">{{ index }}) {{ notes[index][1] }}</a></li>
+        {% endfor %}
+    </ul>
+    <button id="add_note">Add Note</button>
+
+    <script>
+        function showOrHideDeleted(showDeletedCheckbox) {
+            const notes = document.querySelectorAll(".note.deleted")
+            
+            if (showDeletedCheckbox.checked) {
+                notes.forEach(note => note.classList.remove("hidden"))
+            } else {
+                notes.forEach(note => note.classList.add("hidden"))
+            }
+        }
+
+        const showDeletedCheckbox = document.querySelector("#show_deleted")
+        showOrHideDeleted(showDeletedCheckbox)
+
+        showDeletedCheckbox.addEventListener("input", e => {
+            showOrHideDeleted(showDeletedCheckbox)
+        })
+
+        const addNoteButton = document.querySelector("#add_note")
+
+        addNoteButton.addEventListener("click", e => {
+            window.location.replace("/notebook?note=-1")
+        })
+    </script>
+</body>
+</html>

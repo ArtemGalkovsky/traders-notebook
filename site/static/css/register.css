@@ -1,0 +1,30 @@
+.form {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+}
+
+.form_inner {
+    width: 40%;
+}
+
+input, button {
+    width: 100%;
+    font-size: 5vw;
+}
+
+a, a:visited {
+    color: white;
+}
+
+button {
+    margin-top: 10px;
+    color: white;
+}
+
+input {
+    font-size: 5vw;
+    color: #3f2aff;
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+    <script type="text/javascript" src="{{ url_for('static', filename='js/chat.js') }}"></script>
+    
+    <link rel="shortcut icon" href="{{ url_for('static', filename='img/icon.png') }}">
+    <style>
+        @font-face {
+            font-family: 'Poetsen_One';
+            src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+        }
+    </style>
+</head>
+<body>
+    {% include("notebook_nav.html" ) %}
+
+    <div class="chat">
+        <div class="chat_inner">
+            <div class="messages">
+                <span class="bot">Hi! I am CHATGPT, welcome.</span>
+            </div>
+            <div class="user_input">
+                <input type="text" placeholder="Your promt" id="input">
+                <button id="send">Send</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutorial.css') }}">
+
+    <link rel="shortcut icon" href="{{ url_for('static', filename='img/icon.png') }}">
+    <style>
+        @font-face {
+            font-family: 'Poetsen_One';
+            src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+        }
+    </style>
+</head>
+<body>
+    {% include("notebook_nav.html") %}
+
+    <main>
+        <h1>Tutorial:</h1>
+        <div id="navigation" class="about">
+            <h2>Navigation:</h2> 
+            <br>
+            <img src="{{ url_for('static', filename='img/navigation.png') }}" alt="Navigation (On top of the site)">
+            <br>
+            <br>
+            <div class="description">
+                <span>Trader's Notebook</span> - main part of the site, where traders can find their trading notes and view them;
+                <br>
+                <span>Chat</span> - chat with ChatGPT. You can ask many questions about trading, etc.
+                <br>
+                <span>Settings</span> - place where you can change your password and setup BingX api and secret keys (They are used to load charts)
+                <br>
+                <span>Exit</span> - last button, used for logouting. 
+            </div>
+        </div>
+        <div id="notebook" class="about">
+            <h2>Trader's Notebook Page:</h2>
+            <br>
+            <img src="{{ url_for('static', filename='img/notebook.png') }}" alt="Trader's Notebook Page">
+            <div class="description">
+                <span>Add Note Button</span> - creates new note;
+                <br>
+                <span>Show Deleted Checkbox</span> - toggles showing of deleted notes (How to delete note? Check the "<a href="#note"><span>Note</span></a>" paragraph);
+                <br>
+                <span>1), 2) ... n)</span> - notes sorted by creation date (Click on the note title to view the note).
+            </div>
+        </div>
+        <div id="note" class="about">
+            <h2>Trader's Note Page:</h2>
+            <br>
+            <img src="{{ url_for('static', filename='img/note.png') }}" alt="Trader's Note Page">
+            <div class="description">
+                <span>Title</span> - [BTCUSDT Chart, 25.05.2024, 22:15 1m] - name of the note;
+                <br>
+                <span>Show Deleted Checkbox</span> - toggles showing of deleted paragraphs;
+                <br>
+                <span>Chart:</span>
+                <ul>
+                    <li><span>Stroke</span> - stroke color of the object [Border]</li>
+                    <li><span>Fill</span> - object filling color [Inside]</li>
+                    <li><span>Opacity</span> - opacity of the object [Range from 0 to 1]</li>
+                    <li><span>Brush Width</span> - brush width [Only for brush mode]</li>
+                    <li><span>To Front</span> - moves object to front [To top of other objects]</li>
+                    <li><span>To Back</span> - moves object to back [To back of other objects]</li>
+                    <li><span>Copy</span> - makes copy of selected objects</li>
+                    <li><span>Paste</span> - pastes copied objects</li>
+                    <li><span>Mirror X</span> - flips selected objects by X axis</li>
+                    <li><span>Mirror Y</span> - flips selected objects by Y axis</li>
+                    <li><span>Group</span> - groups selected objects [Connects objects]</li>
+                    <li><span>Ungroup</span> - ungroup selected objects [Disconnects objects]</li>
+                    <li><span>+</span> - Zoom in</li>
+                    <li><span>-</span> - Zoom out</li>
+                    <li><span>TF</span> - Chart's TimeFrame [Means how long is one candle in specific time value</li>
+                    <li><span>Symbol</span> - Trading pair [For example BTC-USDT]</li>
+                    <li><span>Klines</span> - measures amount of candles showing on chart [If not specified, look at the following criterion]</li>
+                    <li><span>Start From</span> - Date from which to start drawing the chart</li>
+                    <li><span>To</span> - Date until which to draw the graph</li>
+                    <li><span>Load Chart</span> - Button to load Chart</li>
+                </ul>
+                <span>Tools:</span>
+                <ul id="tools">
+                    <li><img src="{{ url_for('static', filename='img/rectangle.png') }}" alt="Rect"> - <span>Rectangle</span></li>
+                    <li><img src="{{ url_for('static', filename='img/circle.webp') }}" alt="Circle"> - <span>Circle</span></li>
+                    <li><img src="{{ url_for('static', filename='img/ellipse.png') }}" alt="ellipse"> - <span>Ellipse</span></li>
+                    <li><img src="{{ url_for('static', filename='img/triangle.png') }}" alt="Triangle"> - <span>Triangle</span></li>
+                    <li><img src="{{ url_for('static', filename='img/line.png') }}" alt="Line"> - <span>Line</span></li>
+                    <li><img src="{{ url_for('static', filename='img/text.png') }}" alt="Text"> - <span>Text</span></li>   
+                    <li><img src="{{ url_for('static', filename='img/brush.png') }}" alt="Brush"> - <span>Brush</span></li>
+                </ul>
+            </div>
+        </div>
+        <div id="chat" class="about">
+            <h2>Chat Page:</h2>
+            <br>
+            <img src="{{ url_for('static', filename='img/chat.png') }}" alt="Trader's Notebook Page">
+            <div class="description">
+                <span>Left messages</span> - bot messages;
+                <br>
+                <span>Right messages</span> - user messages;
+                <br>
+                <span>Your promt</span> - your question to bot;
+                <br>
+                <span>Send</span> - button to send your question [Gray color means you can't ask a new question because bot is thinking about another question]
+            </div>
+        </div>
+        <div id="settings" class="about">
+            <h2>Trader's Notebook Page:</h2>
+            <br>
+            <img src="{{ url_for('static', filename='img/settings.png') }}" alt="Trader's Notebook Page">
+            <div class="description">
+                <span>Your name</span> - your site login;
+                <br>
+                <span>Changing password:</span>
+                <ul>
+                    <li><span>Current Password</span> - your current password</li>
+                    <li><span>New Password</span> - new password you want to set</li>
+                </ul> 
+                <span>Setting secrets:</span>
+                <ul>
+                    <li><span>New BingX API Key</span> - your BingX api key [<a href="https://bingx.com/ru-ru/account/api/">Can be found here</a>]</li>
+                    <li><span>New BingX Secret Key</span> - your BingX secret key [Can be found when creating an API key]</li>
+                </ul>
+                <br> 
+            </div>
+        </div>
+    </main>
+</body>
+</html>

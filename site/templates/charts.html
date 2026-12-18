@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Charts</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notebook_nav.css') }}">
+    <script type="text/javascript" src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plotly.js') }}" charset="utf-8"></script>
+    
+    <link rel="shortcut icon" href="{{ url_for('static', filename='img/icon.png') }}">
+    <script>
+        window.addEventListener("DOMContentLoaded", e => {
+            const chart = document.getElementById('chart');
+
+            const layout = {
+                dragmode: 'zoom',
+                showlegend: false,
+                xaxis: {
+                    visible: true,
+                    autorange: true,
+                    title: 'Date',
+                    rangeselector: {
+                        x: 0,
+                        y: 1.2,
+                        xanchor: 'left',
+                        font: {size:8},
+                    }
+                },
+                yaxis: {
+                    autorange: true,
+                }
+            };
+
+        function getUserIdCookie() {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; userid=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();  
+        }
+
+        // setInterval(() => {
+            console.log(document.cookie)
+            fetch("/get_candles", {
+                method: "POST",
+                body: `{"symbol": "BTC-USDT", "userId": "${getUserIdCookie()}", "timeframe": "1m"}`,
+                headers: {
+                    'Accept': 'application/json, text/plain',
+                    'Content-Type': 'application/json'
+                },
+            }).then(response => {
+                response.json().then(json => {
+                    var trace = {
+                        x: json["date"],
+                        close: json["close"],
+                        high: json["high"],
+                        low: json["low"],
+                        open: json["open"],
+
+                        // cutomise colors
+                        increasing: {line: {color: 'green'}},
+                        decreasing: {line: {color: 'red'}},
+
+                        type: 'candlestick',
+                        xaxis: 'x',
+                        yaxis: 'y'
+                    }
+
+                    
+                    Plotly.newPlot(chart, [trace], layout)
+                })
+            })
+        })
+        //}, 1000)
+    </script>
+</head>
+<body>
+    {% include("notebook_nav.html") %}
+    <div class="market_info">
+        <div id="chart"></div>
+        <div id="order_book">
+            <table>
+                <tr>
+                    <th>Price [USDT]</th>
+                    <th>Sum [USDT]</th>
+                    <th>Total [USDT]</th>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

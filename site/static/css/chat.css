@@ -1,0 +1,64 @@
+.chat {
+    display: flex;
+    justify-content: center;
+}
+
+.chat_inner {
+    font-weight: 400;
+    font-style: normal;
+    font-family: "Poetsen_One", sans-serif;
+    color: #3f2aff;
+
+    display: flex;
+    flex-direction: column;
+    width: 1000px;
+    height: 800px;
+}
+
+.messages {
+    height: 100%;
+    margin-top: 30px;
+    margin-bottom: 30px;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+}
+
+.bot {
+    align-self: flex-start;
+}
+
+.user {
+    align-self: flex-end;
+}
+
+span {
+    word-wrap: break-word;
+    display: block;
+    font-size: 30px;
+    border: 5px solid  #3f2aff;
+    padding: 15px;
+    border-radius: 15px;
+    max-width: 450px;
+    margin-top: 30px;
+    margin-right: 10px;
+}
+
+#input {
+    width: 88%;
+    font-size: 30px;
+    height: 70px;
+    padding: 10px;
+    border-radius: 30px;
+    
+    font-weight: 400;
+    font-style: normal;
+    font-family: "Poetsen_One", sans-serif;
+    color: #3f2aff;
+}
+
+#send {
+    padding: 15px;
+    font-size: 30px;
+    margin-left: 15px;
+}

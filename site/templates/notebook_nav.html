@@ -1,0 +1,21 @@
+<header class="navigation">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notebook_nav.css') }}">
+    <script type="text/javascript" src="{{ url_for('static', filename='js/notebook_nav.js') }}"></script>
+    
+    
+    <img src="{{ url_for('static', filename='img/icon.png') }}" id="icon">
+    <a href="/notebook">Trader's Notebook</a>
+    <a href="/chatbot">Chat</a>
+    <a href="/settings">Settings</a>
+    <a href="/about">About Product</a>
+    <a href="/tutorial">Tutorial</a>
+    <a href="#" class="logout_button"><img src="{{ url_for('static', filename='img/logout_icon.png') }}" alt="L"></a>
+
+    <style>
+        @font-face {
+            font-family: 'Poetsen_One';
+            src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+        }
+    </style>
+</header>

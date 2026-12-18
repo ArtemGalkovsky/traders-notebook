@@ -1,0 +1,108 @@
+* {
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+*,
+*:before,
+*:after {
+    -moz-box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+nav,
+footer,
+header,
+aside {
+    display: block;
+}
+
+html,
+body {
+    height: 100%;
+    width: 100%;
+
+    line-height: 1;
+    font-size: 14px;
+    -ms-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+}
+
+input,
+button,
+textarea {
+    font-family: inherit;
+}
+
+* {
+    outline: 0;
+}
+
+input::-ms-clear {
+    display: none;
+}
+
+button {
+    cursor: pointer;
+}
+
+button::-moz-focus-inner {
+    padding: 0;
+    border: 0
+}
+
+a,
+a:visited {
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: none;
+}
+
+ul li {
+    list-style-type: none;
+}
+
+img {
+    vertical-align: top;
+}
+
+select {
+    -webkit-appearance: none
+}
+
+a,
+a:visited {
+    color: black
+}
+
+body {
+    background-color: #e0e2ff;
+}
+
+button {
+    background-color: #3f2aff;
+    border-radius: 15px;
+    color: white;
+    font-weight: 400;
+    font-style: normal;
+    font-family: "Poetsen_One", sans-serif;
+}
+
+input[type="checkbox"] {
+    accent-color: #3f2aff;
+}
+
+input[type="range"] {
+    accent-color: #3f2aff;
+}
+
+input {
+    font-weight: 400;
+    font-style: normal;
+    font-family: "Poetsen_One", sans-serif;
+}

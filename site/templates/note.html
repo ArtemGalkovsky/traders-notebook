@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notebook_nav.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/paint.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/note.css') }}">
+    
+    <script type="text/javascript" src="{{ url_for('static', filename='js/fabric.js') }}"></script>
+    <title>Note</title>
+
+    <style>
+        @font-face {
+            font-family: 'Poetsen_One';
+            src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+        }
+    </style>
+</head>
+<body>
+    {% include("notebook_nav.html") %}
+    
+    <div id="note" class="{{ 'note_deleted' if is_note_deleted }}">
+        <div id="title">
+            <input type="text" name="" id="title_title" placeholder="Title" value="{{ title }}" maxlength="50">
+            <label id="show_deleted_label">Show Deleted: <input type="checkbox" id="show_deleted"></label>
+        </div>
+
+        {% for paint_id in order %}     
+            <div class="container is_deleted_{{ paints[paint_id]['is_deleted'] }}" id="{{ paint_id }}">
+                <iframe src="39408340340484083404380348043.0487047434074043?paintid={{ paint_id }}&noteid={{ note_id }}" frameborder="0" width="100%" height="800" data-id="{{ paint_id }}" class="{{ 'deleted' if paints[paint_id]['is_deleted'] }}"></iframe>
+                <textarea id="{{ paint_id }}" cols="30" rows="10" class="{{ 'deleted' if paints[paint_id]['is_deleted'] }}">{{ paints[paint_id]['description'] }}</textarea>
+                <button class="delete {{ 'deleted' if paints[paint_id]['is_deleted'] }}">Delete</button>
+                <button class="recover" style="display: {{ 'block' if paints[paint_id]['is_deleted'] else 'none' }}">Recover</button>
+            </div>   
+        {% endfor %}
+        <div class="buttons">
+            <button id="delete_note">Delete All</button>
+            <button id="add_content">Add</button>
+            <button id="save_all">Save All</button>
+        </div>
+    </div>
+    
+    <button id="recover_note" style="display: {{ 'block' if is_note_deleted else 'none' }};">RECOVER</button>
+
+    <script>
+        function showOrHideDeletedContainers(showDeletedNotesCheckbox) {
+            const deletedCanvases = document.querySelectorAll(".is_deleted_1")
+                            
+            if (showDeletedNotesCheckbox.checked) {
+                deletedCanvases.forEach(container => container.classList.remove("hidden"))    
+            } else {
+                deletedCanvases.forEach(container => container.classList.add("hidden"))
+            }
+        }
+
+        function setOrder() {
+            order = []
+
+            const containers = document.querySelectorAll(".container")
+            containers.forEach(container => order.push(parseInt(container.id)))
+        }
+
+        function saveAll(deleted = 0) {
+            const iframes = window.frames
+
+            for (let index  = 0; index < frames.length; index++) {
+                frames[index].frameElement.contentWindow.save()
+            }
+
+            const textAreas = document.querySelectorAll("textarea")
+            textAreas.forEach(area => {
+                console.log(area.value)
+                const json = `{"description": "${area.value}", "canvasId":  ${area.id}, "noteId": {{ note_id }}, "is_deleted": ${area.classList.contains("deleted") ? 1 : 0}}`
+        
+                fetch("/save_content", {
+                    method: "POST",
+                    body: json,
+                    headers: {
+                        'Accept': 'application/json, text/plain',
+                        'Content-Type': 'application/json'
+                    }
+                }).then(response => response.status == 401 ? response.text().then(text => alert(text, "PID: {{ paint_id }}")) : "")
+            })
+
+            const title = document.querySelector("#title_title").value
+
+            fetch("/save_note", {
+                    method: "POST",
+                    body: `{"noteid": {{ note_id }}, "title": "${title}", "is_deleted": ${deleted}, "order": "[${order.toString()}]"}`,
+                    headers: {
+                        'Accept': 'application/json, text/plain',
+                        'Content-Type': 'application/json'
+                    }
+                }).then(response => response.status == 401 ? response.text().then(text => alert(text, "PID: {{ paint_id }}")) : "")
+        }
+        
+        let paintIds = []
+        var order = []
+        setOrder()
+
+        var noteContainer; 
+        var recoverNote;
+        
+        {% for paint_id in paints %}
+            paintIds.push({{ paint_id }})
+        {% endfor %}
+
+        window.addEventListener("DOMContentLoaded", e => {
+            noteContainer = document.querySelector("#note")
+            recoverNote = document.querySelector("#recover_note")
+            
+            recoverNote.addEventListener("click", e => {
+                noteContainer.classList.remove("note_deleted")
+                recoverNote.style.display = "none"
+            })
+
+            const recoverButtons = document.querySelectorAll(".recover")
+     
+            recoverButtons.forEach(button => {
+                const container = button.parentElement
+                
+                button.addEventListener("click", e => {
+                    container.classList.remove("is_deleted_1")
+
+                    container.querySelector("iframe").classList.remove("deleted")
+                    container.querySelector("textarea").classList.remove("deleted")
+                    container.querySelector(".delete").classList.remove("deleted")
+
+                    button.style.display = "none"
+                })
+            })
+
+            const deleteButtons = document.querySelectorAll(".delete")
+            
+            deleteButtons.forEach(button => {
+                const container = button.parentElement
+                
+                button.addEventListener("click", e => {
+                    container.classList.add("is_deleted_1")
+
+                    container.querySelector("iframe").classList.add("deleted")
+                    container.querySelector("textarea").classList.add("deleted")
+                    container.querySelector(".delete").classList.add("deleted")
+
+                    container.querySelector(".recover").style.display = "block"
+                })
+            })
+
+            const deleteNoteButton = document.querySelector("#delete_note")
+
+            deleteNoteButton.addEventListener("click", e => {
+                saveAll(deleted = 1)
+                noteContainer.classList.add("note_deleted")
+                recoverNote.style.display = "block"
+            })  
+
+            const addContentButton = document.querySelector("#add_content")
+            
+            addContentButton.addEventListener("click", e => {
+                const currentPaintIndex = Math.max(...paintIds) + 1
+                paintIds.push(currentPaintIndex)
+                order.push(currentPaintIndex)
+                
+                const newContainer = document.createElement("div")
+                newContainer.classList.add("container", "is_deleted_0")
+                newContainer.id = currentPaintIndex
+
+                const newIframe = document.createElement("iframe")
+                newIframe.src = `39408340340484083404380348043.0487047434074043?paintid=${currentPaintIndex}&noteid={{ note_id }}&new=1`
+                newIframe.width = "100%"
+                newIframe.height = "800"
+                newIframe.dataset.id = currentPaintIndex
+                newIframe.frameBorder = "0"
+
+
+                newContainer.appendChild(newIframe)
+
+                const newTextarea = document.createElement("textarea")
+                newTextarea.cols = "30"
+                newTextarea.rows = "10"
+                newTextarea.id = currentPaintIndex
+
+                newContainer.appendChild(newTextarea)
+                
+                const allContainers = document.querySelectorAll(".container")
+                const lastPaintContainer = allContainers[allContainers.length-1]
+                lastPaintContainer.after(newContainer)
+                
+                const deleteButton = document.createElement("button")
+                deleteButton.classList.add("delete")
+                deleteButton.innerText = "Delete"
+                
+                newContainer.appendChild(deleteButton)
+
+                const recoverButton = document.createElement("button")
+                recoverButton.dataset.recoverContainer = newContainer.id
+
+                recoverButton.innerText = "Recover"
+                recoverButton.classList.add("recover")
+                recoverButton.style.display = "none"
+
+                deleteButton.addEventListener("click", e => {
+                    newContainer.classList.add("is_deleted_1")
+
+                    deleteButton.classList.add("deleted")
+                    newIframe.classList.add("deleted")
+                    newTextarea.classList.add("deleted")
+
+                    recoverButton.style.display = "block"
+                })
+                    
+                recoverButton.addEventListener("click", e => {
+                    newContainer.classList.remove("is_deleted_1")
+
+                    deleteButton.classList.remove("deleted")
+                    newIframe.classList.remove("deleted")
+                    newTextarea.classList.remove("deleted")
+
+                    recoverButton.style.display = "none"
+                })
+
+                newContainer.appendChild(recoverButton)
+            })
+
+            const showDeletedNotesCheckbox = document.querySelector("#show_deleted")
+
+            showOrHideDeletedContainers(showDeletedNotesCheckbox)
+            showDeletedNotesCheckbox.addEventListener("input", e => {
+                showOrHideDeletedContainers(showDeletedNotesCheckbox)
+            })
+
+            const saveAllButton = document.querySelector("#save_all")
+
+            saveAllButton.addEventListener("click", e => {
+                saveAll()
+            })
+        })
+    </script>
+</body>
+</html>

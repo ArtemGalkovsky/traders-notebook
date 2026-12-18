@@ -1,0 +1,44 @@
+header.navigation {
+    display: flex;
+    justify-content: space-evenly;
+}
+
+.navigation > a {
+    padding: 1%;
+    font-size: 1.7vw;
+}
+
+.navigation > .logout_button {
+    width: 3%;
+    padding: 0.5%;
+    margin-top: 0.3%;
+}
+
+.logout_button > img {
+    width: 100%;
+}
+
+header {
+    width: 100%;
+}
+
+a {
+    font-weight: 400;
+    font-style: normal;
+    font-family: "Poetsen_One", sans-serif;
+    color: #3f2aff;
+}
+
+a, a:visited {
+    font-weight: 400;
+    font-style: normal;
+    font-family: "Poetsen_One", sans-serif;
+    color: #3f2aff;
+}
+
+img#icon {
+    width: 50px;
+    position: absolute;
+    left: 30px;
+    top: 10px;
+}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
+    
+    <link rel="shortcut icon" href="{{ url_for('static', filename='img/icon.png') }}">
+    <style>
+        @font-face {
+            font-family: 'Poetsen_One';
+            src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+        }
+    </style>
+</head>
+<body>
+    {% include("notebook_nav.html") %}
+
+    <main>
+        <header>
+            <h1>Galkovsky Artem Presents:</h1>
+            <h2>Trader's Notebook</h2>
+        </header>
+        <div id="about">
+            A trader's notebook is a dedicated space where traders can diligently record and track their trades. This essential tool helps traders keep a detailed record of their trading activities, including entry and exit points, trade sizes, stop-loss levels, profit targets, and rationale behind each trade. By maintaining a trader's notebook, traders can analyze their trading performance, identify patterns, strengths, and weaknesses in their strategies, and make informed decisions to improve their trading skills and profitability over time. It acts as a valuable resource for self-reflection, learning, and continuous improvement in the dynamic world of trading.
+        </div>
+        <div id="use">
+            <h3>What do we use:</h2>        
+            <div id="using">
+                In our project we used programming languages such as <span>Python</span>, <span>JavaScript</span>, as well as hypertext markup language (<span>HTML</span>) and cascading style sheets (<span>CSS</span>).
+                <br>
+                <br>
+                We also used various libraries:
+                <ol>
+                    <li>Fabric.js (<span>JavaScript</span>) for drawing on canvases.</li>
+                    <li>Requests (<span>Python</span>) for interacting with BingX API.</li>
+                    <li>Flask (<span>Python</span>) for server-side of the project.</li>
+                    <li>OpenAI (<span>Python</span>) for chat.</li>
+                    <li>Threading (<span>Python</span>) for working with threades.</li>
+                </ol>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

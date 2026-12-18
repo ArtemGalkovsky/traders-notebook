@@ -1,0 +1,553 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='css/paint.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+
+<script type="text/javascript" src="{{ url_for('static', filename='js/fabric.js') }}"></script>
+
+<style>
+    @font-face {
+        font-family: 'Poetsen_One';
+        src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+    }
+</style>
+<div class="container">
+    <div id="context_menu">
+        <ul id="style_controls">
+            <li id="stroke_color"><label>Stroke: <input type="checkbox" id="stroke_color_checkbox" checked></label><input type="color" id="stroke_color_input"></li>
+            <li id="fill_color"><label>Fill: <input type="checkbox" id="fill_color_checkbox" checked></label><input type="color" id="fill_color_input"></li>
+            <li id="opacity"><label>Opactity: <input type="range" min="0" max="1" step="0.01" value="1"></label></li>
+            <li id="width"><label>Brush Width: <input type="range" min="1" max="100" step="1" value="1"></label></li>
+            <li id="to_front"><button>To Front</button></li>
+            <li id="to_back"><button>To Back</button></li>
+            <li id="copy"><button>Copy</button></li>
+            <li id="paste"><button>Paste</button></li>
+            <li id="delete"><button>Delete</button></li>
+            <li id="mirror_x"><button>Mirror X</button></li>
+            <li id="mirror_y"><button>Mirror Y</button></li>
+            <li id="group"><button>Group</button></li>
+            <li id="ungroup"><button>Ungroup</button></li>
+            <li id="save"><button>Save</button></li>
+            <li id="zoom_in"><button>+</button></li>
+            <li id="zoom_out"><button>-</button></li>
+        </ul>
+        <ul id="chart_controls">
+            <li id="timeframe">
+                <label for="timeframe_selection">TF:</label>
+                <select name="" id="timeframe_selection">
+                    {% for frame in timeframes %}
+                        <option value="{{ frame }}">{{ frame }}</option>
+                    {% endfor %}
+                </select>
+            </li>
+            <li id="symbol">
+                <label for="symbol_selection">Symbol:</label>
+                <select name="" id="symbol_selection">
+                    {% for symbol in symbols %}
+                        <option value="{{ symbol }}">{{ symbol }}</option>
+                    {% endfor %}
+                </select>
+            </li>
+            <li id="klines_amount">Klines (Int): <input type="number"></li>
+            <li id="or">OR</li>
+            <li id="start"><label>Start from: <input type="datetime-local"></label></li>
+            <li id="end"><label>to: <input type="datetime-local"></label></li>
+            <li id="load_chart"><button>Load Chart</button></li>
+        </ul>
+    </div>
+    <div id="paint_main">
+        <ul id="tools">
+            <li id="rect" class="tool" data-tool-name="rectangle"><img src="{{ url_for('static', filename='img/rectangle.png') }}" alt="Rect"></li>
+            <li id="circle" class="tool" data-tool-name="circle"><img src="{{ url_for('static', filename='img/circle.webp') }}" alt="Circle"></li>
+            <li id="ellipse" class="tool" data-tool-name="ellipse"><img src="{{ url_for('static', filename='img/ellipse.png') }}" alt="Ellipse"></li>
+            <li id="triangle" class="tool" data-tool-name="triangle"><img src="{{ url_for('static', filename='img/triangle.png') }}" alt="Triangle"></li>
+            <li id="line" class="tool" data-tool-name="line"><img src="{{ url_for('static', filename='img/line.png') }}" alt="Line"></li>
+            <li id="text" class="tool" data-tool-name="text"><img src="{{ url_for('static', filename='img/text.png') }}" alt="Text"></li>
+            <li id="brush" class="tool" data-tool-name="brush"><img src="{{ url_for('static', filename='img/brush.png') }}" alt="Brush"></li>
+            <!-- <li id="stroke_label">Stroke:</li>
+            <li id="stroke_color_li"><input type="color" id="stroke_color_input"></li>
+            <li id="fill_label">Fill:</li>
+            <li id="fill_color_li"><input type="color" id="fill_color_input"></li> -->
+        </ul>
+        <canvas id="canvas"></canvas>
+    </div>
+</div>
+<script>
+    const CANVAS_WIDTH = 1900
+    const CANVAS_HEIGHT = 700
+    const CANDLE_WIDTH = 10
+    const WICK_WIDTH = 1
+    const CANDLE_SPACE_WIDTH = 3
+
+    var fabricCanvas;
+    var selectedTool = ""
+    var previousSelectedTool = ""
+    var isDrawing = false
+    var wasShiftPressed = false
+    var fillColor = "black"
+    var strokeColor = "black"
+    var strokeObjects = false
+    var fillObjects = false
+    var clipboard = null
+    var opacity = 1
+    var brushWidth = 1
+    var zoom = 1
+    var positionOnCanvas = {x: 0, y: 0}
+    var positionChange = {x: 10, y: 10}
+
+    function loadCanvas() {
+        const canvasData = JSON.parse({{ canvas|tojson }})
+
+        fabricCanvas.loadFromJSON(canvasData["data"])
+        fabricCanvas.setZoom(canvasData["zoom"])
+        fabricCanvas.absolutePan(canvasData["pan"])
+    }
+
+    function save() {
+        let json = JSON.stringify(fabricCanvas)
+        json = `{"data": ${json}, "canvasId": {{ paint_id }}, "noteId": {{ note_id }}, "zoom": ${fabricCanvas.getZoom()}, "pan": ${JSON.stringify(positionOnCanvas)}}`
+
+        fetch("/save_canvas", {
+            method: "POST",
+            body: json,
+            headers: {
+                'Accept': 'application/json, text/plain',
+                'Content-Type': 'application/json'
+            }
+        }).then(response => response.status == 401 ? response.text().then(text => alert(text, "PID: {{ paint_id }}")) : "")
+    }
+
+    function prepareTools() {
+        const tools = document.querySelectorAll(".tool")
+        tools.forEach(tool => {
+            tool.addEventListener("click", event => {
+                let currentToolName = tool.dataset.toolName
+                selectedTool = selectedTool != currentToolName ? currentToolName : ""
+                console.log("Current tool is", selectedTool) 
+            })
+        })
+    }
+
+    function loadChart(timeframe, symbol, klinesAmount, startFromTimestamp, endToTimestamp) {
+        fetch("/load_chart", {
+            method: "POST",
+            body: `{"symbol": "${symbol}", "timeframe": "${timeframe}", "klines": ${klinesAmount}, "start": ${startFromTimestamp}, "end": ${endToTimestamp}}`,
+            headers: {
+                'Accept': 'application/json, text/plain',
+                'Content-Type': 'application/json'
+            },
+        }).then(response => {
+            response.json().then(json => {
+                console.log(json)
+
+                const x = json["date"]
+                const close = json["close"]
+                const high = json["high"]
+                const low = json["low"]
+                const open = json["open"]
+
+                const minPoint = Math.min(...low)
+                const maxPoint = Math.max(...high)
+                const gapBetweenPoints = maxPoint - minPoint
+                
+                console.log(x, close, high, low, open)
+                
+                const klinesAmount = x.length
+                let klineStartX = CANVAS_WIDTH / 2 - klinesAmount / 2 * CANDLE_WIDTH / 2 * CANDLE_SPACE_WIDTH
+                const klineStartY = CANVAS_HEIGHT / 2
+
+                console.log(klineStartX, klineStartY, minPoint, maxPoint, gapBetweenPoints)
+                for(klineIndex = 0; klineIndex < klinesAmount; klineIndex++) {
+                    const currentY = klineStartY - open[klineIndex] + minPoint + gapBetweenPoints / 2
+                    const currentKlineHeight = Math.max(open[klineIndex], close[klineIndex]) - Math.min(open[klineIndex], close[klineIndex])
+                    const currentKlineColor = close[klineIndex] > open[klineIndex] ? "green" : "red"
+                    const currentOriginY = close[klineIndex] > open[klineIndex] ? "bottom" : "top"
+                    const highWickHeight = high[klineIndex] - Math.max(open[klineIndex], close[klineIndex])
+                    const lowWickHeight =  Math.min(open[klineIndex], close[klineIndex]) - low[klineIndex]
+
+                    console.log(klineStartX, currentY, currentKlineHeight, currentKlineColor)
+
+                    const candle = new fabric.Rect({originY: currentOriginY, originX: "center", top: currentY, left: klineStartX, 
+                                                    width: CANDLE_WIDTH, height: currentKlineHeight, 
+                                                    fill: currentKlineColor, stroke: currentKlineColor})    
+                    const highWick = new fabric.Rect({originY: "top", originX: "center", top: currentY, left: klineStartX, 
+                                                        width: WICK_WIDTH, height: highWickHeight, 
+                                                        fill: currentKlineColor, stroke: currentKlineColor})
+                    const lowWick = new fabric.Rect({originY: "bottom", originX: "center", top: currentY + lowWickHeight, left: klineStartX, 
+                                                        width: WICK_WIDTH, height: lowWickHeight, 
+                                                        fill: currentKlineColor, stroke: currentKlineColor})
+
+                    fabricCanvas.add(highWick)
+                    fabricCanvas.add(lowWick)
+                    fabricCanvas.add(candle)
+
+                    klineStartX += CANDLE_WIDTH + CANDLE_SPACE_WIDTH
+                }
+            })
+        })
+    }
+
+    function prepareControls() {
+        let selectedObject;
+        let selectedObjects;
+
+        const styleControls = document.querySelectorAll("#style_controls > li")
+        const chartControls = document.querySelectorAll("#chart_controls > li")
+        const controls = [...styleControls, ...chartControls]
+
+        controls.forEach(control => {
+            const controlId = control.id
+            
+            switch (controlId) {
+                case "stroke_color":
+                    const strokeColorInputElement = document.querySelector("#stroke_color #stroke_color_input")
+                    
+                    strokeColorInputElement.addEventListener("input", e => {
+                        strokeColor = strokeColorInputElement.value
+                        fabricCanvas.freeDrawingBrush.color = strokeColor
+
+                        if (strokeObjects) {
+                            selectedObjects = fabricCanvas.getActiveObjects()
+                            selectedObjects.forEach(fabricObject => fabricObject.set("stroke", strokeColor))
+                        }
+                        
+                        if (!fabricCanvas.freeDrawingBrush) fabricCanvas.renderAll()
+                    })
+
+                    strokeColor = strokeColorInputElement.value
+                    fabricCanvas.freeDrawingBrush.color = strokeColor
+
+
+                    const strokeColorCheckboxElement = document.querySelector("#stroke_color #stroke_color_checkbox")
+
+                    strokeColorCheckboxElement.addEventListener("change", e => {
+                        strokeObjects = strokeColorCheckboxElement.checked
+
+                        selectedObjects = fabricCanvas.getActiveObjects()
+
+                        if (!strokeObjects) selectedObjects.forEach(fabricObject => fabricObject.set("stroke", null))
+                        else selectedObjects.forEach(fabricObject => fabricObject.set("stroke", strokeColor))
+                    })  
+
+                    strokeObjects = strokeColorCheckboxElement.checked
+
+                    break
+                case "fill_color":
+                    const fillColorInputElement = document.querySelector("#fill_color #fill_color_input")
+                    
+                    fillColorInputElement.addEventListener("input", e => {
+                        fillColor = fillColorInputElement.value
+                        
+                        if (fillObjects) {
+                            selectedObjects = fabricCanvas.getActiveObjects()
+                            selectedObjects.forEach(fabricObject => fabricObject.set("fill", fillColor))
+                        }
+
+                        fabricCanvas.renderAll()
+                    })
+
+                    fillObjects = fillColorInputElement.value
+
+                    const fillColorCheckboxElement = document.querySelector("#fill_color #fill_color_checkbox")
+
+                    fillColorCheckboxElement.addEventListener("change", e => {
+                        fillObjects = fillColorCheckboxElement.checked
+
+                        selectedObjects = fabricCanvas.getActiveObjects()
+
+                        if (!fillObjects) selectedObjects.forEach(fabricObject => fabricObject.set("fill", null))
+                        else selectedObjects.forEach(fabricObject => fabricObject.set("fill", fillColor))
+                    })  
+
+                    strokeObjects = fillColorCheckboxElement.checked
+
+                    break
+                case "opacity": 
+                    const objectOpacityElement = document.querySelector("#opacity input")
+
+                    objectOpacityElement.addEventListener("input", e => {
+                        selectedObjects = fabricCanvas.getActiveObjects()
+                        opacity = parseInt(objectOpacityElement.value)
+
+                        selectedObjects.forEach(fabricObject => fabricObject.set("opacity", opacity))
+                    })
+
+                    opacity = parseInt(objectOpacityElement.value)
+                    
+                    break
+                case "width": 
+                    const widthElement = document.querySelector("#width input")
+                    
+                    widthElement.addEventListener("input", e => {
+                        brushWidth = parseInt(widthElement.value)
+                        fabricCanvas.freeDrawingBrush.width = brushWidth
+                    })
+
+                    brushWidth = parseInt(widthElement.value)
+                    fabricCanvas.freeDrawingBrush.width = brushWidth
+                    
+                    break
+                case "to_front":
+                    const toFrontElement = document.querySelector("#to_front button")
+
+                    toFrontElement.addEventListener("click", e => {
+                        selectedObject = fabricCanvas.getActiveObject()
+                            
+                        if (selectedObject === null || selectedObject === undefined) return
+
+                        selectedObject.bringToFront()
+
+                        fabricCanvas.renderAll()
+                    })
+                    
+                    break
+                case "to_back": 
+                    const toBackElement = document.querySelector("#to_back button")
+
+                    toBackElement.addEventListener("click", e => {
+                        selectedObject = fabricCanvas.getActiveObject()
+                        if (selectedObject === null || selectedObject === undefined) return
+                        
+                        selectedObject.sendToBack()
+
+                        fabricCanvas.renderAll()
+                    })
+                    
+                    break
+                case "copy":
+                    const copyElement = document.querySelector("#copy button")
+
+                    copyElement.addEventListener("click", e => {
+                        selectedObject = fabricCanvas.getActiveObject()
+
+                        if (selectedObject === null || selectedObject === undefined) return
+
+                        selectedObject.clone(fabricClonedObject => clipboard = fabricClonedObject)
+                    })
+
+                    break
+                case "paste":
+                    const pasteElement = document.querySelector("#paste button")
+                    
+                    pasteElement.addEventListener("click", e => {
+                        if (clipboard === null || clipboard === undefined) return 
+
+                        fabricCanvas.discardActiveObject()
+                        clipboard.clone(fabricClonedObject => {
+                            fabricClonedObject.set({left: fabricClonedObject.left + 30, top: fabricClonedObject.top + 30, evneted: true})
+                            fabricCanvas.add(fabricClonedObject)
+
+                            clipboard = null
+                        })
+                        fabricCanvas.renderAll()
+
+                    })
+                    
+                    break
+                case "delete":
+                    const deleteElement = document.querySelector("#delete button")
+
+                    deleteElement.addEventListener("click", e => {
+                        selectedObjects = fabricCanvas.getActiveObjects()
+                        fabricCanvas.remove(...selectedObjects)
+                        fabricCanvas.discardActiveObject().renderAll()
+                    })
+
+                    break
+                case "mirror_x":
+                    const mirrorXElement = document.querySelector("#mirror_x button")
+                    
+                    mirrorXElement.addEventListener("click", e => {
+                        selectedObject = fabricCanvas.getActiveObject()
+                        if (selectedObject === null || selectedObject === undefined) return
+                        
+                        selectedObject.set("flipX", !selectedObject.flipX)
+
+                        fabricCanvas.renderAll()
+                    })
+
+                    break
+                case "mirror_y":
+                    const mirrorYElement = document.querySelector("#mirror_y button")
+                    
+                    mirrorYElement.addEventListener("click", e => {
+                        selectedObject = fabricCanvas.getActiveObject()
+                        if (selectedObject === null || selectedObject === undefined) return
+                        
+                        selectedObject.set("flipY", !selectedObject.flipY)
+
+                        fabricCanvas.renderAll()
+                    })
+
+                    break
+                case "group":
+                    const groupElement = document.querySelector("#group button")
+                    
+                    groupElement.addEventListener("click", e => {
+                        selectedObject = fabricCanvas.getActiveObject()
+                        if (selectedObject === null || selectedObject === undefined) return
+                        
+                        selectedObject.toGroup()
+
+                        fabricCanvas.renderAll()
+                    })
+                
+                    break
+                case "ungroup":
+                    const ungroupElement = document.querySelector("#ungroup button")
+                        
+                    ungroupElement.addEventListener("click", e => {
+                        selectedObject = fabricCanvas.getActiveObject()
+                        if (selectedObject === null || selectedObject === undefined) return
+                        
+                        selectedObject.toActiveSelection()
+
+                        fabricCanvas.renderAll()
+                    })
+                    
+                    break
+                case "zoom_in":
+                    const zoomIn = document.querySelector("#zoom_in button")
+
+                    zoomIn.addEventListener("click", e => {
+                        zoom += 0.1
+                        fabricCanvas.setZoom(zoom)
+                    })
+
+                    break
+                case "zoom_out": 
+                    const zoomOut = document.querySelector("#zoom_out button")
+
+                    zoomOut.addEventListener("click", e => {
+                        zoom -= 0.1
+                        fabricCanvas.setZoom(zoom)
+                    })
+
+                    break
+                case "save":
+                        const saveElement = document.querySelector("#save button")
+
+                        saveElement.addEventListener("click", e => {
+                            save()
+                        })
+                    break
+                case "load_chart":
+                    const loadChartElement = document.querySelector("#load_chart button")
+                    
+                    loadChartElement.addEventListener("click", e => {
+                        const timeframe = document.querySelector("#timeframe select").value
+                        const symbol = document.querySelector("#symbol select").value 
+                        const startFromTimestamp = Date.parse(document.querySelector("#start input").value)
+                        const endToTimestamp = Date.parse(document.querySelector("#end input").value)
+
+                        let klinesAmount = document.querySelector("#klines_amount input").value
+                        klinesAmount = Math.min(parseInt(parseFloat(klinesAmount)), 1000)
+                        
+                        console.log(endToTimestamp, startFromTimestamp, klinesAmount)
+                        if (!isNaN(klinesAmount) || (!isNaN(startFromTimestamp) && !isNaN(endToTimestamp))) 
+                            loadChart(timeframe, symbol, klinesAmount, startFromTimestamp, endToTimestamp)
+                        else console.log("Error")
+                    })
+
+                    break
+            }
+        })
+    }
+
+    function spawnObject(mouseEvent) {
+        let x = mouseEvent.pointer.x
+        let y = mouseEvent.pointer.y
+        let object = null;
+        const DEFAULT_WIDTH = 50
+        const DEFAULT_HEIGHT = 50
+        const DEFAULT_RADIUS = 25
+
+        if (wasShiftPressed && !mouseEvent.e.shiftKey && selectedTool == previousSelectedTool) selectedTool = "" 
+
+        console.log("Spawning object", selectedTool, x, y, mouseEvent)
+        switch (selectedTool) {
+            case "rectangle":
+                object = new fabric.Rect({left: x, top: y, width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT}) 
+                break
+            case "circle":
+                object = new fabric.Circle({radius: DEFAULT_RADIUS, left: x, top: y})
+                break
+            case "ellipse":
+                object = new fabric.Ellipse({rx: DEFAULT_RADIUS, ry: DEFAULT_RADIUS - DEFAULT_RADIUS * 0.2, left: x, top: y})
+                break
+            case "triangle":
+                object = new fabric.Triangle({width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT, left: x, top: y})
+                break
+            case "line":
+                object = new fabric.Line([x, y, x+DEFAULT_WIDTH, y+DEFAULT_HEIGHT], {strokeWidth: 10})
+                break
+            case "text": 
+                object = new fabric.IText("Text", {width: DEFAULT_WIDTH, left: x, top: y})
+                break
+            case "brush":
+                fabricCanvas.isDrawingMode = !fabricCanvas.isDrawingMode
+                break
+        }
+        
+        if ((selectedTool != "Brush" || selectedTool != "pan") && !mouseEvent.e.shiftKey) {
+            selectedTool = ""
+            wasShiftPressed = false
+        } else if (mouseEvent.e.shiftKey) wasShiftPressed = true
+        
+        if (object !== null) {
+            object.set("stroke", strokeObjects ? strokeColor : null)
+            object.set("fill", fillObjects ? fillColor : null)
+            object.set("opacity", opacity)
+
+            fabricCanvas.add(object)
+        }
+
+        previousSelectedTool = selectedTool
+        fabricCanvas.renderAll()
+    }
+
+
+    window.addEventListener("DOMContentLoaded", e => {
+        fabricCanvas = new fabric.Canvas("canvas", {width: CANVAS_WIDTH, height: CANVAS_HEIGHT, 
+            fireRightClick: true}) 
+        fabricCanvas.renderAll()
+
+        fabricCanvas.freeDrawingBrush = new fabric.PencilBrush(fabricCanvas)
+        fabricCanvas.freeDrawingBrush.strokeLineCap = "round"
+        fabricCanvas.freeDrawingBrush.strokeLineJoin = "round"
+
+
+        const canvasContainer = document.querySelector(".canvas-container")
+        canvasContainer.addEventListener("contextmenu", e => {
+            e.preventDefault()
+            selectedTool = ""
+            fabricCanvas.isDrawingMode = false
+            console.log("Current tool is", selectedTool)
+        })
+
+        window.addEventListener("keydown", e => {
+            if (e.keyCode == 8 || e.keyCode == 46) {
+                const selectedObjects = fabricCanvas.getActiveObjects()
+                fabricCanvas.remove(...selectedObjects)
+                fabricCanvas.discardActiveObject().renderAll()
+            } else if ([37, 38, 39, 40].includes(e.keyCode)) {
+                e.preventDefault()
+                
+                if (e.keyCode === 37) positionOnCanvas.x -= positionChange.x
+                if (e.keyCode === 39) positionOnCanvas.x += positionChange.x
+                if (e.keyCode === 38) positionOnCanvas.y -= positionChange.y
+                if (e.keyCode === 40) positionOnCanvas.y += positionChange.y
+            
+                fabricCanvas.absolutePan(positionOnCanvas)
+            }
+        })
+
+        prepareTools()
+        prepareControls()
+        loadCanvas()
+
+        fabricCanvas.on("mouse:down", event => {
+            console.log(event)
+            
+            if (event.button == 1) spawnObject(event)
+        })
+    })
+</script>

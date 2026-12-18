@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}">
+    <script type="text/javascript" src="{{ url_for('static', filename='js/settings.js') }}"></script>
+    <title>Settings</title>
+
+    <link rel="shortcut icon" href="{{ url_for('static', filename='img/icon.png') }}">
+    <style>
+        @font-face {
+            font-family: 'Poetsen_One';
+            src: url({{ url_for('static', filename='fonts/Poetsen_One.ttf') }});
+        }
+    </style>
+</head>
+<body>
+    {% include("notebook_nav.html" ) %}
+
+    <main>
+        <h1>Your name: {{ user_name }}</h1>
+        <label>Current Password: <input type="password" id="current_password"></label>
+        <label>New Password: <input type="password" id="new_password"></label>
+        <button id="change_password">Change Password</button>
+        
+        <label>New BingX API Key: <input type="password" id="api"></label>
+        <label>New BingX Secret Key: <input type="password" id="secret"></label>
+        <button id="save">Save secrets</button>
+    </main>
+</body>
+</html>

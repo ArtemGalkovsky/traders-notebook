@@ -1,0 +1,9 @@
+#chart {
+    width: 85%;
+    float: left;
+    height: 70%;
+}
+
+th, td {
+    padding: 3%;
+}
